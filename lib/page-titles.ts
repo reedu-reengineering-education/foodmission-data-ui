@@ -6,6 +6,7 @@ export const PAGE_TITLES = {
   wasteTrackingAnalysis: "Waste Tracking Analysis",
   appAnalytics: "App Analytics",
   learningAnalytics: "Learning Analytics",
+  dataBatches: "Data Batches",
   mealLog: {
     nutritionAnalytics: "Nutrition Analytics",
     foodPopularity: "Food Popularity",

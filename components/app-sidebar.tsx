@@ -15,6 +15,7 @@ import {
   Brain,
   Share2,
   GraduationCap,
+  PackageCheck,
 } from "lucide-react";
 
 import { NavMain } from "@/components/nav-main";
@@ -127,6 +128,11 @@ const data = {
       title: "Learning Analytics",
       url: "/learning-analytics",
       icon: GraduationCap,
+    },
+    {
+      title: "Data Batches",
+      url: "/batches",
+      icon: PackageCheck,
     },
   ],
   personalData: [
