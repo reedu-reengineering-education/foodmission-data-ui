@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { proxyWithAccessToken } from "@/lib/admin-proxy";
 
-const SOURCES = new Set(["meal-log", "shopping-list"]);
+const SOURCES = new Set(["meal-log", "shopping-list", "engagement"]);
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
 // Only the batch review routes, per method, so the proxy cannot be used to
@@ -20,7 +20,7 @@ type Context = { params: Promise<{ source: string; path: string[] }> };
 
 /**
  * Proxies the admin-only analytics batch endpoints
- * (`/analytics/{meal-log,shopping-list}/batches*`) with the signed-in user's
+ * (`/analytics/{meal-log,shopping-list,engagement}/batches*`) with the signed-in user's
  * Keycloak access token. The backend enforces the admin role.
  */
 async function handle(req: NextRequest, { params }: Context) {

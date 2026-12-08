@@ -6,14 +6,23 @@
 // rejects it, then publishes an approved batch (its data becomes public).
 // A published batch can later be superseded. Only STAGING and REJECTED
 // batches can be deleted. Nightly batches go through the same review.
+//
+// Engagement batches are snapshots: each covers everything up to its last
+// complete week, and publishing one supersedes the published one.
 
-export const BATCH_SOURCES = ["meal-log", "shopping-list"] as const;
+export const BATCH_SOURCES = ["meal-log", "shopping-list", "engagement"] as const;
 export type BatchSource = (typeof BATCH_SOURCES)[number];
 
 export const BATCH_SOURCE_LABELS: Record<BatchSource, string> = {
   "meal-log": "Meal Log",
   "shopping-list": "Shopping List",
+  engagement: "Engagement",
 };
+
+/** Sources whose batches are full snapshots that replace each other on publish. */
+export function isSnapshotSource(source: BatchSource) {
+  return source === "engagement";
+}
 
 export const BATCH_STATUSES = [
   "STAGING",

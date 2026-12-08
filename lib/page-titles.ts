@@ -1,12 +1,16 @@
 export const PAGE_TITLES = {
   dashboardOverview: "Dashboard Overview",
   dietaryBaselineAnalysis: "Dietary Baseline Analysis",
-  behaviorChangeAnalysis: "Behavior Change Analysis",
   socialInfluenceAnalysis: "Social Influence Analysis",
   wasteTrackingAnalysis: "Waste Tracking Analysis",
   appAnalytics: "App Analytics",
   learningAnalytics: "Learning Analytics",
   dataBatches: "Data Batches",
+  engagement: {
+    overview: "Engagement Over Time",
+    content: "Content Consumption",
+    contentVsBehaviour: "Content vs. Behaviour",
+  },
   mealLog: {
     nutritionAnalytics: "Nutrition Analytics",
     foodPopularity: "Food Popularity",

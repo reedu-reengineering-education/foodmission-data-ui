@@ -42,15 +42,25 @@ export async function proxyWithAccessToken(
     }
   }
 
-  const upstream = await fetch(
-    `${apiBaseUrl()}${upstreamPath}${req.nextUrl.search}`,
-    {
-      method: req.method,
-      headers,
-      body: body || undefined,
-      cache: "no-store",
-    },
-  );
+  let upstream: Response;
+  try {
+    upstream = await fetch(
+      `${apiBaseUrl()}${upstreamPath}${req.nextUrl.search}`,
+      {
+        method: req.method,
+        headers,
+        body: body || undefined,
+        cache: "no-store",
+      },
+    );
+  } catch (error) {
+    // Backend down or unreachable: answer like a gateway instead of throwing.
+    console.error(`Admin proxy: ${apiBaseUrl()} unreachable`, error);
+    return NextResponse.json(
+      { message: "The analytics backend is not reachable. Is it running?" },
+      { status: 502 },
+    );
+  }
 
   // 204 and friends must not carry a body
   const empty = upstream.status === 204 || upstream.status === 304;

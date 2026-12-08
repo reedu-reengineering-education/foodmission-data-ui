@@ -23,6 +23,7 @@ import {
   BATCH_STATUSES,
   BatchApiError,
   batchesApi,
+  isSnapshotSource,
   periodsOverlap,
   type AnalyticsBatch,
   type BatchAction,
@@ -250,12 +251,15 @@ const CONFIRM_COPY: Record<
 function ConfirmPanel({
   kind,
   overlapping,
+  replacesPublished,
   busy,
   onConfirm,
   onCancel,
 }: {
   kind: BatchAction | "delete";
   overlapping: number;
+  /** Snapshot source: publishing supersedes the published batch. */
+  replacesPublished: boolean;
   busy: boolean;
   onConfirm: (reason?: string) => void;
   onCancel: () => void;
@@ -273,6 +277,12 @@ function ConfirmPanel({
       }}
     >
       <p>{copy.text}</p>
+      {kind === "publish" && replacesPublished && (
+        <p className="text-muted-foreground">
+          This batch is a full snapshot. Publishing it supersedes the currently
+          published snapshot, so readers switch to this one.
+        </p>
+      )}
       {kind === "publish" && overlapping > 0 && (
         <p className="text-muted-foreground">
           {overlapping} published batch{overlapping === 1 ? "" : "es"} cover
@@ -362,8 +372,12 @@ function GenerateCard({
   source: BatchSource;
   onDone: (message: string) => void;
 }) {
+  const snapshot = isSnapshotSource(source);
   const yesterday = isoDay(new Date(Date.now() - DAY_MS));
-  const [from, setFrom] = useState(addDays(yesterday, -6));
+  // A snapshot covers many weeks; a regular batch one week.
+  const [from, setFrom] = useState(
+    addDays(yesterday, snapshot ? -7 * 26 + 1 : -6),
+  );
   const [to, setTo] = useState(yesterday);
   const [busy, setBusy] = useState<"generate" | "daily" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -379,7 +393,11 @@ function GenerateCard({
         onDone("Batch generated. Review it below.");
       } else {
         await batchesApi.runDaily(source);
-        onDone("Batch for yesterday generated. Review it below.");
+        onDone(
+          snapshot
+            ? "Daily job ran: weekly facts refreshed, and a snapshot of the last complete week staged (or it already existed). Review it below."
+            : "Batch for yesterday generated. Review it below.",
+        );
       }
     } catch (e) {
       setError(e instanceof BatchApiError ? e.message : "Request failed.");
@@ -393,9 +411,21 @@ function GenerateCard({
       <CardHeader>
         <CardTitle>Generate a batch</CardTitle>
         <CardDescription>
-          Aggregates {BATCH_SOURCE_LABELS[source].toLowerCase()} data for a
-          period into a new staging batch for review. Dates are UTC days. The
-          nightly job does the same for the previous day.
+          {snapshot ? (
+            <>
+              Builds a snapshot of the last complete week (Monday to Sunday,
+              UTC) that ends by the last day, covering weeks from the first
+              day, and stages it for review. The per-user weekly facts for the
+              range are rebuilt first, so this also backfills. The nightly job
+              stages a snapshot once a week has closed.
+            </>
+          ) : (
+            <>
+              Aggregates {BATCH_SOURCE_LABELS[source].toLowerCase()} data for a
+              period into a new staging batch for review. Dates are UTC days.
+              The nightly job does the same for the previous day.
+            </>
+          )}
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
@@ -453,12 +483,15 @@ function GenerateCard({
 function BulkBar({
   selected,
   batches,
+  snapshot,
   progress,
   onRun,
   onClear,
 }: {
   selected: AnalyticsBatch[];
   batches: AnalyticsBatch[];
+  /** Snapshot source: each publish supersedes the previous one. */
+  snapshot: boolean;
   progress: { action: BulkAction; done: number; total: number } | null;
   onRun: (action: BulkAction, targets: AnalyticsBatch[]) => void;
   onClear: () => void;
@@ -469,8 +502,9 @@ function BulkBar({
   const targets = confirming === "approve" ? staging : approved;
 
   // Publishing never supersedes, so overlapping periods are counted twice.
+  // Snapshot batches replace each other instead.
   const overlapping =
-    confirming === "publish"
+    confirming === "publish" && !snapshot
       ? approved.filter((b) =>
           batches.some(
             (other) =>
@@ -530,6 +564,12 @@ function BulkBar({
               {overlapping} of them cover days that another published or
               selected batch also covers. Publishing does not supersede, so
               those days would be counted twice.
+            </p>
+          )}
+          {snapshot && confirming === "publish" && targets.length > 1 && (
+            <p className="text-destructive">
+              These batches are full snapshots and each publish supersedes the
+              previous one, so only the last one published stays public.
             </p>
           )}
           <div className="flex flex-wrap gap-2">
@@ -804,6 +844,7 @@ export function BatchesContent() {
             <BulkBar
               selected={selected}
               batches={batches}
+              snapshot={isSnapshotSource(source)}
               progress={bulkProgress}
               onRun={runBulk}
               onClear={() => setSelectedIds(new Set())}
@@ -944,7 +985,10 @@ export function BatchesContent() {
                                 <ConfirmPanel
                                   key={pending.kind}
                                   kind={pending.kind}
-                                  overlapping={overlapping}
+                                  overlapping={
+                                    isSnapshotSource(source) ? 0 : overlapping
+                                  }
+                                  replacesPublished={isSnapshotSource(source)}
                                   busy={busyId === batch.id}
                                   onCancel={() => setPending(null)}
                                   onConfirm={(reason) =>
