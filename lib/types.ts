@@ -422,6 +422,10 @@ export interface EngagementMetric {
   unit: EngagementUnit;
   /** What `series` holds (label namespace in `labels`), if anything. */
   series?: string;
+  /** Label namespace for `x` codes, when they are codes. */
+  xLabels?: string;
+  /** Axis title when the axis type's default does not fit. */
+  xTitle?: string;
 }
 
 export interface EngagementBatchInfo {

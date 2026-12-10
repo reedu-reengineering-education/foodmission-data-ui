@@ -23,6 +23,7 @@ import {
   BATCH_STATUSES,
   BatchApiError,
   batchesApi,
+  isAdminOnlySource,
   isSnapshotSource,
   periodsOverlap,
   type AnalyticsBatch,
@@ -217,6 +218,24 @@ function BatchDetails({ batch }: { batch: AnalyticsBatch }) {
   );
 }
 
+/** Who sees published data, for the confirmation texts. */
+const PUBLISHED_TO = {
+  public: {
+    publish: "Publish this batch? Its data becomes publicly available.",
+    supersede:
+      "Mark this batch as superseded? Its data is no longer served publicly.",
+    bulkPublish: "Their data becomes publicly available.",
+  },
+  admins: {
+    publish:
+      "Publish this batch? Its data is shown on the engagement pages, which only admins can open.",
+    supersede:
+      "Mark this batch as superseded? Its data is no longer shown on the engagement pages.",
+    bulkPublish:
+      "Their data is shown on the engagement pages, which only admins can open.",
+  },
+};
+
 const CONFIRM_COPY: Record<
   BatchAction | "delete",
   { label: string; text: string; variant: "default" | "destructive" }
@@ -228,7 +247,7 @@ const CONFIRM_COPY: Record<
   },
   publish: {
     label: "Publish",
-    text: "Publish this batch? Its data becomes publicly available.",
+    text: PUBLISHED_TO.public.publish,
     variant: "default",
   },
   reject: {
@@ -238,7 +257,7 @@ const CONFIRM_COPY: Record<
   },
   supersede: {
     label: "Supersede",
-    text: "Mark this batch as superseded? Its data is no longer served publicly.",
+    text: PUBLISHED_TO.public.supersede,
     variant: "destructive",
   },
   delete: {
@@ -252,6 +271,7 @@ function ConfirmPanel({
   kind,
   overlapping,
   replacesPublished,
+  adminOnly,
   busy,
   onConfirm,
   onCancel,
@@ -260,12 +280,17 @@ function ConfirmPanel({
   overlapping: number;
   /** Snapshot source: publishing supersedes the published batch. */
   replacesPublished: boolean;
+  /** Published data is for admins only, not public. */
+  adminOnly: boolean;
   busy: boolean;
   onConfirm: (reason?: string) => void;
   onCancel: () => void;
 }) {
   const [reason, setReason] = useState("");
   const copy = CONFIRM_COPY[kind];
+  const audience = PUBLISHED_TO[adminOnly ? "admins" : "public"];
+  const text =
+    kind === "publish" || kind === "supersede" ? audience[kind] : copy.text;
   const needsReason = kind === "reject";
 
   return (
@@ -276,11 +301,11 @@ function ConfirmPanel({
         onConfirm(needsReason ? reason.trim() : undefined);
       }}
     >
-      <p>{copy.text}</p>
+      <p>{text}</p>
       {kind === "publish" && replacesPublished && (
         <p className="text-muted-foreground">
           This batch is a full snapshot. Publishing it supersedes the currently
-          published snapshot, so readers switch to this one.
+          published snapshot, so the pages switch to this one.
         </p>
       )}
       {kind === "publish" && overlapping > 0 && (
@@ -484,6 +509,7 @@ function BulkBar({
   selected,
   batches,
   snapshot,
+  adminOnly,
   progress,
   onRun,
   onClear,
@@ -492,6 +518,8 @@ function BulkBar({
   batches: AnalyticsBatch[];
   /** Snapshot source: each publish supersedes the previous one. */
   snapshot: boolean;
+  /** Published data is for admins only, not public. */
+  adminOnly: boolean;
   progress: { action: BulkAction; done: number; total: number } | null;
   onRun: (action: BulkAction, targets: AnalyticsBatch[]) => void;
   onClear: () => void;
@@ -557,7 +585,7 @@ function BulkBar({
           <p>
             {confirming === "approve"
               ? `Approve ${targets.length} staging batch${targets.length === 1 ? "" : "es"}? They can then be published.`
-              : `Publish ${targets.length} approved batch${targets.length === 1 ? "" : "es"}? Their data becomes publicly available.`}
+              : `Publish ${targets.length} approved batch${targets.length === 1 ? "" : "es"}? ${PUBLISHED_TO[adminOnly ? "admins" : "public"].bulkPublish}`}
           </p>
           {overlapping > 0 && (
             <p className="text-destructive">
@@ -569,7 +597,7 @@ function BulkBar({
           {snapshot && confirming === "publish" && targets.length > 1 && (
             <p className="text-destructive">
               These batches are full snapshots and each publish supersedes the
-              previous one, so only the last one published stays public.
+              previous one, so only the last one published stays published.
             </p>
           )}
           <div className="flex flex-wrap gap-2">
@@ -812,8 +840,10 @@ export function BatchesContent() {
             <CardTitle>{BATCH_SOURCE_LABELS[source]} batches</CardTitle>
             <CardDescription>
               Every batch, including the nightly one, starts in staging and
-              stays private until an admin approves and publishes it. Published
-              batches feed the public dashboards.
+              stays private until an admin approves and publishes it.{" "}
+              {isAdminOnlySource(source)
+                ? "Published batches feed the engagement pages, which only admins can open."
+                : "Published batches feed the public dashboards."}
             </CardDescription>
           </div>
           <OptionButtons
@@ -845,6 +875,7 @@ export function BatchesContent() {
               selected={selected}
               batches={batches}
               snapshot={isSnapshotSource(source)}
+              adminOnly={isAdminOnlySource(source)}
               progress={bulkProgress}
               onRun={runBulk}
               onClear={() => setSelectedIds(new Set())}
@@ -989,6 +1020,7 @@ export function BatchesContent() {
                                     isSnapshotSource(source) ? 0 : overlapping
                                   }
                                   replacesPublished={isSnapshotSource(source)}
+                                  adminOnly={isAdminOnlySource(source)}
                                   busy={busyId === batch.id}
                                   onCancel={() => setPending(null)}
                                   onConfirm={(reason) =>

@@ -10,6 +10,8 @@ export const PAGE_TITLES = {
     overview: "Engagement Over Time",
     content: "Content Consumption",
     contentVsBehaviour: "Content vs. Behaviour",
+    dropout: "Drop-out",
+    sinceRegistration: "Since Registration",
   },
   mealLog: {
     nutritionAnalytics: "Nutrition Analytics",

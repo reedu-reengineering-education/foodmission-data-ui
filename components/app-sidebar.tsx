@@ -36,13 +36,15 @@ import { useSourceCapabilities } from "@/hooks/use-source-capabilities";
 
 /** Published engagement snapshots (admin only, k ≥ 5). */
 const engagementNav = {
-  title: "Engagement & Learning",
+  title: "Engagement",
   url: "/engagement/overview",
   icon: TrendingUp,
   items: [
     { title: "Engagement Over Time", url: "/engagement/overview" },
     { title: "Content Consumption", url: "/engagement/content" },
     { title: "Content vs. Behaviour", url: "/engagement/content-vs-behaviour" },
+    { title: "Since Registration", url: "/engagement/since-registration" },
+    { title: "Drop-out", url: "/engagement/dropout" },
   ],
 };
 
@@ -160,8 +162,9 @@ const data = {
   research: [
     {
       name: "Behavior Change",
-      url: "/engagement/content-vs-behaviour",
+      url: "/behavior-change",
       icon: Brain,
+      disabled: true,
     },
     {
       name: "Social Influence",
@@ -260,13 +263,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <NavMain items={[engagementNav, ...data.appAnalytics]} label="Admin" />
         )}
         <NavMain items={data.personalData} label="Personal Data" />
-        <NavProjects
-          projects={
-            isAdmin
-              ? data.research
-              : data.research.filter((item) => !item.url.startsWith("/engagement"))
-          }
-        />
+        <NavProjects projects={data.research} />
       </SidebarContent>
       <SidebarFooter>{user && <NavUser user={user} />}</SidebarFooter>
       <SidebarRail />

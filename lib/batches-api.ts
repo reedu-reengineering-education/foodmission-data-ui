@@ -3,7 +3,8 @@
 // user's Keycloak token.
 //
 // Lifecycle: a generated batch starts in STAGING; an admin approves or
-// rejects it, then publishes an approved batch (its data becomes public).
+// rejects it, then publishes an approved batch (its data is then served:
+// publicly for meal log and shopping list, to admins only for engagement).
 // A published batch can later be superseded. Only STAGING and REJECTED
 // batches can be deleted. Nightly batches go through the same review.
 //
@@ -21,6 +22,11 @@ export const BATCH_SOURCE_LABELS: Record<BatchSource, string> = {
 
 /** Sources whose batches are full snapshots that replace each other on publish. */
 export function isSnapshotSource(source: BatchSource) {
+  return source === "engagement";
+}
+
+/** Sources whose published data only admins can read (not public). */
+export function isAdminOnlySource(source: BatchSource) {
   return source === "engagement";
 }
 

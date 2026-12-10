@@ -17,7 +17,7 @@ import { SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 const SEGMENT_META: Record<string, { label: string; href: string }> = {
   "meal-log": { label: "Meal Log", href: "/meal-log/nutrition-analytics" },
   "shopping-list": { label: "Shopping List", href: "/shopping-list/item-popularity" },
-  engagement: { label: "Engagement & Learning", href: "/engagement/overview" },
+  engagement: { label: "Engagement", href: "/engagement/overview" },
 };
 
 interface PageShellProps {

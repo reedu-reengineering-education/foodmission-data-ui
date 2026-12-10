@@ -116,6 +116,20 @@ const X_AXIS_TITLES: Record<EngagementXAxis, string> = {
   CONTENT_BUCKET: "Items completed",
 };
 
+/** `x` as shown: a catalog label when the metric's x values are codes. */
+function pointLabel(
+  catalog: EngagementCatalog,
+  metric: EngagementMetric,
+  x: string,
+) {
+  const named = metric.xLabels ? catalog.labels[metric.xLabels]?.[x] : undefined;
+  return named ?? xLabel(metric.xAxis, x);
+}
+
+function xTitle(metric: EngagementMetric) {
+  return metric.xTitle ?? X_AXIS_TITLES[metric.xAxis];
+}
+
 export function formatValue(unit: EngagementUnit, value: number | null) {
   if (value === null) return "–";
   if (unit === "share") return `${(value * 100).toFixed(1)}%`;
@@ -509,7 +523,7 @@ function MetricChart({
     if (!id) continue;
     const entry = byX.get(r.group.x) ?? {
       index: r.xIndex,
-      point: { x: xLabel(metric.xAxis, r.group.x) },
+      point: { x: pointLabel(catalog, metric, r.group.x) },
     };
     entry.point[id] = r.values.value;
     byX.set(r.group.x, entry);
@@ -549,7 +563,7 @@ function MetricChart({
         metric.xAxis === "CALENDAR_WEEK"
           ? undefined
           : {
-              value: X_AXIS_TITLES[metric.xAxis],
+              value: xTitle(metric),
               position: "insideBottom",
               offset: -4,
               fontSize: 11,
@@ -593,7 +607,7 @@ function MetricChart({
     referenceX !== undefined ? (
       <ReferenceLine
         key="ref"
-        x={xLabel(metric.xAxis, referenceX)}
+        x={pointLabel(catalog, metric, referenceX)}
         stroke="var(--muted-foreground)"
         strokeDasharray="4 4"
       />
@@ -671,7 +685,7 @@ function MetricTable({
         <thead className="sticky top-0 bg-card text-muted-foreground">
           <tr className="border-b">
             <th className="py-2 pr-3 text-left font-medium">
-              {X_AXIS_TITLES[metric.xAxis]}
+              {xTitle(metric)}
             </th>
             {metric.series && (
               <th className="py-2 pr-3 text-left font-medium">Series</th>
@@ -688,7 +702,7 @@ function MetricTable({
         <tbody>
           {rows.map((r, i) => (
             <tr key={i} className="border-b last:border-0">
-              <td className="py-2 pr-3">{xLabel(metric.xAxis, r.group.x)}</td>
+              <td className="py-2 pr-3">{pointLabel(catalog, metric, r.group.x)}</td>
               {metric.series && (
                 <td className="py-2 pr-3">
                   {seriesLabel(catalog, metric, r.group.series)}
