@@ -15,6 +15,8 @@ import {
   Brain,
   Share2,
   GraduationCap,
+  PackageCheck,
+  TrendingUp,
 } from "lucide-react";
 
 import { NavMain } from "@/components/nav-main";
@@ -31,6 +33,20 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { useEffect, useState } from "react";
 import { useSourceCapabilities } from "@/hooks/use-source-capabilities";
+
+/** Published engagement snapshots (admin only, k ≥ 5). */
+const engagementNav = {
+  title: "Engagement",
+  url: "/engagement/overview",
+  icon: TrendingUp,
+  items: [
+    { title: "Engagement Over Time", url: "/engagement/overview" },
+    { title: "Content Consumption", url: "/engagement/content" },
+    { title: "Content vs. Behaviour", url: "/engagement/content-vs-behaviour" },
+    { title: "Since Registration", url: "/engagement/since-registration" },
+    { title: "Drop-out", url: "/engagement/dropout" },
+  ],
+};
 
 // FOODMISSION Data Dashboard Navigation
 const data = {
@@ -127,6 +143,11 @@ const data = {
       title: "Learning Analytics",
       url: "/learning-analytics",
       icon: GraduationCap,
+    },
+    {
+      title: "Data Batches",
+      url: "/batches",
+      icon: PackageCheck,
     },
   ],
   personalData: [
@@ -238,7 +259,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={navMain} label="Citizen Science Data" />
-        {isAdmin && <NavMain items={data.appAnalytics} label="Admin" />}
+        {isAdmin && (
+          <NavMain items={[engagementNav, ...data.appAnalytics]} label="Admin" />
+        )}
         <NavMain items={data.personalData} label="Personal Data" />
         <NavProjects projects={data.research} />
       </SidebarContent>

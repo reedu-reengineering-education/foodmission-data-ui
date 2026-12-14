@@ -400,3 +400,73 @@ export interface SlSummary {
     avgUltraProcessedPct: number | null;
   };
 }
+
+// ── Engagement vs. content (GET /analytics/engagement/{catalog,series}, admin) ─
+// Published snapshot batches: every row represents at least `minGroupSize`
+// users; smaller groups are not in the data at all.
+
+export type EngagementXAxis =
+  | "CALENDAR_WEEK"
+  | "WEEKS_SINCE_REG"
+  | "WEEKS_FROM_FIRST_COMPLETION"
+  | "CONTENT_BUCKET";
+
+export type EngagementUnit = "users" | "share" | "count" | "perUser";
+
+export interface EngagementMetric {
+  id: string;
+  family: string;
+  title: string;
+  description: string;
+  xAxis: EngagementXAxis;
+  unit: EngagementUnit;
+  /** What `series` holds (label namespace in `labels`), if anything. */
+  series?: string;
+  /** Label namespace for `x` codes, when they are codes. */
+  xLabels?: string;
+  /** Axis title when the axis type's default does not fit. */
+  xTitle?: string;
+}
+
+export interface EngagementBatchInfo {
+  id: string;
+  /** Last complete ISO week in the snapshot (Monday, YYYY-MM-DD). */
+  asOfWeek: string;
+  periodStart: string;
+  periodEnd: string;
+  publishedAt: string | null;
+  suppressedGroups: number;
+}
+
+export interface EngagementCatalog {
+  /** Null until a batch is published. */
+  batch: EngagementBatchInfo | null;
+  minGroupSize: number;
+  metrics: EngagementMetric[];
+  breakdowns: {
+    key: string;
+    label: string;
+    values: { value: string; label: string }[];
+  }[];
+  dimensions: { code: string; name: string }[];
+  /** Labels per series namespace (contentType, outcome, dimension, …). */
+  labels: Record<string, Record<string, string>>;
+}
+
+export interface EngagementRow {
+  /** `metric`, `x`, `series` ('' when unused) and the breakdown key, if any. */
+  group: Record<string, string>;
+  values: { value: number | null; nUsers: number };
+  /** Sort key for `x`. */
+  xIndex: number;
+}
+
+export interface EngagementSeriesResponse {
+  meta: {
+    metrics: string[];
+    breakdown: string | null;
+    minGroupSize: number;
+    batch: EngagementBatchInfo | null;
+  };
+  rows: EngagementRow[];
+}
